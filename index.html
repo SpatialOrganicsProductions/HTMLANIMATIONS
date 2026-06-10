@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Newton's Fibonacci Dream</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+
+<style>
+html, body {
+    margin: 0;
+    overflow: hidden;
+    background: #000;
+    width: 100%;
+    height: 100%;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.info {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    color: rgba(255,255,255,0.7);
+    font-family: monospace;
+    pointer-events: none;
+    letter-spacing: 2px;
+}
+
+#watermark{
+    position:absolute;
+    left:0;
+    top:0;
+    pointer-events:none;
+    z-index:10;
+
+    font-family:"Orbitron",sans-serif;
+    font-size:24px;
+    font-weight:900;
+    letter-spacing:4px;
+    text-transform:uppercase;
+
+    color:rgba(255,255,255,.15);
+
+    text-shadow:
+        0 0 5px rgba(255,255,255,.3),
+        0 0 15px rgba(0,255,255,.25),
+        0 0 30px rgba(255,0,255,.15);
+
+    mix-blend-mode:screen;
+
+    transform:translate(-50%,-50%);
+    white-space:nowrap;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="c"></canvas>
+
+<div class="info">
+    NEWTON'S FIBONACCI DREAM
+</div>
+
+<div id="watermark">
+    Spatial Organics Productions ©
+</div>
+
+<script>
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const watermark = document.getElementById("watermark");
+
+let w,h,cx,cy;
+
+function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    cx = w/2;
+    cy = h/2;
+}
+resize();
+window.addEventListener("resize",resize);
+
+const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+
+const points = [];
+
+const POINT_COUNT = 9000;
+
+for(let i=0;i<POINT_COUNT;i++){
+
+    const r = Math.sqrt(i) * 11;
+    const theta = i * goldenAngle;
+
+    points.push({
+        index:i,
+        r:r,
+        theta:theta,
+        seed:Math.random()*1000
+    });
+}
+
+let t = 0;
+
+function draw(){
+
+    t += 0.005;
+
+    ctx.fillStyle = "rgba(0,0,0,0.08)";
+    ctx.fillRect(0,0,w,h);
+
+    ctx.save();
+    ctx.translate(cx,cy);
+
+    for(let p of points){
+
+        let ripple =
+            Math.sin(t*3 + p.r*0.02) * 20 +
+            Math.cos(t*2 + p.theta*5) * 10;
+
+        let fractalOrbit =
+            Math.sin(t*5 + p.theta*8) *
+            Math.cos(t*2 + p.r*0.01) * 15;
+
+        let r = p.r + ripple;
+
+        let angle =
+            p.theta +
+            t*0.2 +
+            fractalOrbit*0.01;
+
+        let x = Math.cos(angle)*r;
+        let y = Math.sin(angle)*r;
+
+        let recurse1 = Math.sin(t+p.theta*13)*8;
+        let recurse2 = Math.cos(t*1.7+p.theta*21)*6;
+        let recurse3 = Math.sin(t*2.5+p.theta*34)*4;
+
+        x += recurse1 + recurse2 + recurse3;
+        y += recurse1 - recurse2 + recurse3;
+
+        let hue =
+            (p.index*0.04 +
+             t*120 +
+             p.r*0.08) % 360;
+
+        let size =
+            0.5 +
+            Math.sin(t*4+p.theta*3)*1.2 +
+            (1-p.index/POINT_COUNT)*3;
+
+        ctx.beginPath();
+
+        ctx.fillStyle =
+            `hsla(${hue},100%,70%,0.7)`;
+
+        ctx.shadowBlur = 15;
+        ctx.shadowColor =
+            `hsl(${hue},100%,60%)`;
+
+        ctx.arc(
+            x,
+            y,
+            Math.max(0.2,size),
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+
+        if(p.index % 55 === 0){
+
+            const x2 =
+                Math.cos(angle+0.15)*(r+25);
+
+            const y2 =
+                Math.sin(angle+0.15)*(r+25);
+
+            ctx.strokeStyle =
+                `hsla(${hue},100%,70%,0.08)`;
+
+            ctx.lineWidth = 0.5;
+
+            ctx.beginPath();
+            ctx.moveTo(x,y);
+            ctx.lineTo(x2,y2);
+            ctx.stroke();
+        }
+    }
+
+    // Sacred geometry rings
+
+    for(let ring=1; ring<13; ring++){
+
+        let radius =
+            ring*80 +
+            Math.sin(t+ring)*10;
+
+        let hue =
+            (ring*30 + t*50)%360;
+
+        ctx.strokeStyle =
+            `hsla(${hue},100%,60%,0.05)`;
+
+        ctx.lineWidth = 1;
+
+        ctx.beginPath();
+        ctx.arc(
+            0,
+            0,
+            radius,
+            0,
+            Math.PI*2
+        );
+        ctx.stroke();
+    }
+
+    // Rotating Fibonacci starburst
+
+    for(let i=0;i<144;i++){
+
+        const a =
+            i * goldenAngle +
+            t*0.3;
+
+        const r =
+            700 +
+            Math.sin(t*3+i)*40;
+
+        const x =
+            Math.cos(a)*r;
+
+        const y =
+            Math.sin(a)*r;
+
+        ctx.strokeStyle =
+            `hsla(${(i*5+t*100)%360},
+            100%,70%,0.04)`;
+
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.lineTo(x,y);
+        ctx.stroke();
+    }
+
+    ctx.restore();
+
+    requestAnimationFrame(draw);
+}
+
+function animateWatermark(){
+
+    const radius =
+        Math.min(w,h) * 0.35;
+
+    const x =
+        cx +
+        Math.cos(t * 0.17) * radius;
+
+    const y =
+        cy +
+        Math.sin(t * 0.13) * radius;
+
+    const rotation =
+        Math.sin(t * 0.4) * 25;
+
+    const hue =
+        (t * 80) % 360;
+
+    watermark.style.left = x + "px";
+    watermark.style.top = y + "px";
+
+    watermark.style.transform =
+        `translate(-50%,-50%)
+         rotate(${rotation}deg)
+         scale(${1 + Math.sin(t)*0.08})`;
+
+    watermark.style.color =
+        `hsla(${hue},100%,75%,0.18)`;
+
+    requestAnimationFrame(animateWatermark);
+}
+
+ctx.fillStyle = "#000";
+ctx.fillRect(0,0,w,h);
+
+draw();
+animateWatermark();
+
+</script>
+</body>
+</html>
